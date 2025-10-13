@@ -27,18 +27,21 @@ const Days = () => {
     const {width} = nativeEvent.layout;
     !itemSize && setItemSize((width / 7).toFixed(2) * 1 - 0.5);
   };
-  const isInRange =
-  mainState.selectedStartDate &&
-  mainState.selectedEndDate &&
-  day.date >= mainState.selectedStartDate &&
-  day.date <= mainState.selectedEndDate;
-
-const isSelectedStart = mainState.selectedStartDate === day.date;
-const isSelectedEnd = mainState.selectedEndDate === day.date;
+ 
 
   return (
     <View style={[style.container, utils.flexDirection]} onLayout={changeItemHeight}>
-      {days.map((day, n) => (
+      {days.map((day, n) => {
+        const isInRange =
+        mainState.selectedStartDate &&
+        mainState.selectedEndDate &&
+        day.date >= mainState.selectedStartDate &&
+        day.date <= mainState.selectedEndDate;
+      
+      const isSelectedStart = mainState.selectedStartDate === day.date;
+      const isSelectedEnd = mainState.selectedEndDate === day.date;
+        return(
+        
         <View
           key={n}
           style={{
@@ -65,7 +68,7 @@ const isSelectedEnd = mainState.selectedEndDate === day.date;
             </TouchableOpacity>
           )}
         </View>
-      ))}
+      )})}
     </View>
   );
 };
