@@ -14,8 +14,10 @@ const Calendar = () => {
   );
 
   useEffect(() => {
-    mainState.selectedDate && onSelectedChange(mainState.selectedDate);
-  }, [mainState.selectedDate, onSelectedChange]);
+    if (mainState.selectedStartDate && mainState.selectedEndDate) {
+      onSelectedChange(mainState.selectedStartDate, mainState.selectedEndDate);
+    }
+  }, [mainState.selectedStartDate, mainState.selectedEndDate, onSelectedChange]);
 
   return (
     <View style={style.container}>

@@ -11,10 +11,15 @@ const Days = () => {
   const days = useMemo(() => utils.getMonthDays(mainState.activeDate));
 
   const onSelectDay = date => {
-    setMainState({
-      type: 'set',
-      selectedDate: date,
-    });
+    if (!mainState.selectedStartDate || (mainState.selectedStartDate && mainState.selectedEndDate)) {
+      setMainState({ type: 'setRange', start: date, end: null });
+    } else if (mainState.selectedStartDate && !mainState.selectedEndDate) {
+      if (date < mainState.selectedStartDate) {
+        setMainState({ type: 'setRange', start: date, end: mainState.selectedStartDate });
+      } else {
+        setMainState({ type: 'setRange', start: mainState.selectedStartDate, end: date });
+      }
+    }
     onDateChange(utils.getFormated(utils.getDate(date), 'dateFormat'));
   };
 
@@ -22,6 +27,14 @@ const Days = () => {
     const {width} = nativeEvent.layout;
     !itemSize && setItemSize((width / 7).toFixed(2) * 1 - 0.5);
   };
+  const isInRange =
+  mainState.selectedStartDate &&
+  mainState.selectedEndDate &&
+  day.date >= mainState.selectedStartDate &&
+  day.date <= mainState.selectedEndDate;
+
+const isSelectedStart = mainState.selectedStartDate === day.date;
+const isSelectedEnd = mainState.selectedEndDate === day.date;
 
   return (
     <View style={[style.container, utils.flexDirection]} onLayout={changeItemHeight}>
@@ -34,13 +47,11 @@ const Days = () => {
           }}>
           {day && (
             <TouchableOpacity
-              style={[
-                style.dayItem,
-                {
-                  borderRadius: itemSize / 2,
-                },
-                mainState.selectedDate === day.date && style.dayItemSelected,
-              ]}
+            style = {[
+              style.dayItem,
+              isInRange && style.dayItemInRange,
+              (isSelectedStart || isSelectedEnd) && style.dayItemSelected,
+            ]}
               onPress={() => !day.disabled && onSelectDay(day.date)}
               activeOpacity={0.8}>
               <Text
@@ -88,6 +99,9 @@ const styles = theme =>
     },
     dayTextDisabled: {
       opacity: 0.2,
+    },
+    dayItemInRange: {
+      backgroundColor: '#d0f0d0',
     },
   });
 

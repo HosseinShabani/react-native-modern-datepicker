@@ -25,6 +25,12 @@ const reducer = (state, action) => {
   switch (action.type) {
     case 'set':
       return {...state, ...action};
+      case 'setRange':
+        return {
+          ...state,
+          selectedStartDate: action.start,
+          selectedEndDate: action.end,
+        };
     case 'toggleMonth':
       return {...state, monthOpen: !state.monthOpen};
     case 'toggleTime':
@@ -50,9 +56,9 @@ const DatePicker = props => {
     utils: calendarUtils,
     state: useReducer(reducer, {
       activeDate: props.current || calendarUtils.getToday(),
-      selectedDate: props.selected
-        ? calendarUtils.getFormated(calendarUtils.getDate(props.selected))
-        : '',
+      selectedDate: props.selected||'',
+      selectedStartDate: null,
+      selectedEndDate: null,
       monthOpen: props.mode === 'monthYear',
       timeOpen: props.mode === 'time',
     }),
