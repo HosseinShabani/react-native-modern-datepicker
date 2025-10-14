@@ -181,10 +181,12 @@ class utils {
         }
 
         date = this.getDate(time);
+        const current = isGregorian ? date.date(n + 1) : date.jDate(n + 1);
         return {
           dayString: this.toPersianNumber(n + 1),
           day: n + 1,
-          date: this.getFormated(isGregorian ? date.date(n + 1) : date.jDate(n + 1)),
+          date: this.getFormated(current), // formatted string
+          momentObj: current.clone(),      // real moment object
           disabled,
         };
       }),

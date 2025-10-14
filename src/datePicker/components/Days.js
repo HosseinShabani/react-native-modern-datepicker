@@ -11,10 +11,11 @@ const Days = () => {
   const days = useMemo(() => utils.getMonthDays(mainState.activeDate));
 
   const onSelectDay = date => {
+    const selectedMoment = utils.getDate(date);
     if (!mainState.selectedStartDate || (mainState.selectedStartDate && mainState.selectedEndDate)) {
       setMainState({ type: 'setRange', start: date, end: null });
     } else if (mainState.selectedStartDate && !mainState.selectedEndDate) {
-      if (date < mainState.selectedStartDate) {
+      if (selectedMoment.isBefore(startMoment)) {
         setMainState({ type: 'setRange', start: date, end: mainState.selectedStartDate });
       } else {
         setMainState({ type: 'setRange', start: mainState.selectedStartDate, end: date });
@@ -35,11 +36,11 @@ const Days = () => {
         const isInRange =
         mainState.selectedStartDate &&
         mainState.selectedEndDate &&
-        day.date >= mainState.selectedStartDate &&
-        day.date <= mainState.selectedEndDate;
+        day.momentObj.isSameOrAfter(utils.getDate(mainState.selectedStartDate)) &&
+        day.momentObj.isSameOrBefore(utils.getDate(mainState.selectedEndDate));
       
-      const isSelectedStart = mainState.selectedStartDate === day.date;
-      const isSelectedEnd = mainState.selectedEndDate === day.date;
+      const isSelectedStart = utils.getDate(mainState.selectedStartDate).isSame(day.momentObj, 'day');
+      const isSelectedEnd = utils.getDate(mainState.selectedEndDate).isSame(day.momentObj, 'day');
         return(
         
         <View
