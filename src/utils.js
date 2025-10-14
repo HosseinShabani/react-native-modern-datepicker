@@ -4,8 +4,8 @@ import { Animated, Easing, I18nManager } from 'react-native';
 
 const m = moment();
 const jalaaliConfigs = {
-  dayNames: [ 'یکشنبه', 'دوشنبه', 'سه شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه','شنبه'],
-  dayNamesShort: [ 'ی', 'د', 'س', 'چ', 'پ', 'ج','ش'],
+  dayNames: ['یکشنبه', 'دوشنبه', 'سه شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'],
+  dayNamesShort: ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'],
   monthNames: [
     'فروردین',
     'اردیبهشت',
@@ -57,7 +57,7 @@ const gregorianConfigs = {
 };
 
 class utils {
-  constructor({minimumDate, maximumDate, isGregorian, mode, reverse, configs}) {
+  constructor({ minimumDate, maximumDate, isGregorian, mode, reverse, configs }) {
     this.data = {
       minimumDate,
       maximumDate,
@@ -65,19 +65,19 @@ class utils {
       reverse: reverse === 'unset' ? !isGregorian : reverse,
     };
     this.config = isGregorian ? gregorianConfigs : jalaaliConfigs;
-    this.config = {...this.config, ...configs};
+    this.config = { ...this.config, ...configs };
     if (mode === 'time' || mode === 'datepicker') {
       this.config.selectedFormat = this.config.dateFormat + ' ' + this.config.timeFormat;
     }
   }
 
   get flexDirection() {
-    return {flexDirection: this.data.reverse ? (I18nManager.isRTL ? 'row' : 'row-reverse') : 'row'};
+    return { flexDirection: this.data.reverse ? (I18nManager.isRTL ? 'row' : 'row-reverse') : 'row' };
   }
 
   getFormated = (date, formatName = 'selectedFormat') => date.format(this.config[formatName]);
 
-  
+
 
   getTime = (time) => this.getDate(time).format(this.config.timeFormat);
 
@@ -86,12 +86,12 @@ class utils {
   getMonthName = (month) => this.config.monthNames[month];
 
   toPersianNumber = (value) => {
-    const {isGregorian} = this.data;
+    const { isGregorian } = this.data;
     return isGregorian
       ? this.toEnglish(String(value))
       : String(value).replace(/[0-9]/g, (w) =>
-          String.fromCharCode(w.charCodeAt(0) + '۰'.charCodeAt(0) - 48),
-        );
+        String.fromCharCode(w.charCodeAt(0) + '۰'.charCodeAt(0) - 48),
+      );
   };
 
   toEnglish = (value) => {
@@ -101,38 +101,38 @@ class utils {
 
   getDate = (time) => {
     if (!time) return moment();
-  
+
     // Handle plain date string (YYYY-MM-DD) without time zone
     if (typeof time === "string" && /^\d{4}-\d{2}-\d{2}$/.test(time)) {
       return moment(time + "T00:00:00").local();
     }
-  
+
     // Handle JS Date or Moment
     if (time instanceof Date) {
       return moment(time).local();
     }
-  
+
     // Default fallback
     return moment(time, this.config.selectedFormat).local();
   };
-  
+
   getFormatedDate = (date = new Date(), format = "jYYYY/jMM/jDD") => {
     if (!date) return "";
-  
+
     // Fix for UTC shift (append T00:00:00 if needed)
     if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return moment(date + "T00:00:00").local().format(format);
     }
-  
+
     if (date instanceof Date) {
       return moment(date).local().format(format);
     }
-  
+
     return moment(date).local().format(format);
   };
 
   getMonthYearText = (time) => {
-    const {isGregorian} = this.data;
+    const { isGregorian } = this.data;
     const date = this.getDate(time);
     const year = this.toPersianNumber(isGregorian ? date.year() : date.jYear());
     const month = this.getMonthName(isGregorian ? date.month() : date.jMonth());
@@ -140,7 +140,7 @@ class utils {
   };
 
   checkMonthDisabled = (time) => {
-    const {minimumDate, maximumDate, isGregorian} = this.data;
+    const { minimumDate, maximumDate, isGregorian } = this.data;
     const date = this.getDate(time);
     let disabled = false;
     if (minimumDate) {
@@ -155,7 +155,7 @@ class utils {
   };
 
   checkArrowMonthDisabled = (time, next) => {
-    const {isGregorian} = this.data;
+    const { isGregorian } = this.data;
     const date = this.getDate(time);
     return this.checkMonthDisabled(
       this.getFormated(date.add(next ? -1 : 1, isGregorian ? 'month' : 'jMonth')),
@@ -163,7 +163,7 @@ class utils {
   };
 
   checkYearDisabled = (year, next) => {
-    const {minimumDate, maximumDate, isGregorian} = this.data;
+    const { minimumDate, maximumDate, isGregorian } = this.data;
     const y = isGregorian
       ? this.getDate(next ? maximumDate : minimumDate).year()
       : this.getDate(next ? maximumDate : minimumDate).jYear();
@@ -171,14 +171,14 @@ class utils {
   };
 
   checkSelectMonthDisabled = (time, month) => {
-    const {isGregorian} = this.data;
+    const { isGregorian } = this.data;
     const date = this.getDate(time);
     const dateWithNewMonth = isGregorian ? date.month(month) : date.jMonth(month);
     return this.checkMonthDisabled(this.getFormated(dateWithNewMonth));
   };
 
   validYear = (time, year) => {
-    const {minimumDate, maximumDate, isGregorian} = this.data;
+    const { minimumDate, maximumDate, isGregorian } = this.data;
     const date = isGregorian ? this.getDate(time).year(year) : this.getDate(time).jYear(year);
     let validDate = this.getFormated(date);
     if (minimumDate && date < this.getDate(minimumDate)) {
@@ -191,7 +191,7 @@ class utils {
   };
 
   getMonthDays = (time) => {
-    const {minimumDate, maximumDate, isGregorian} = this.data;
+    const { minimumDate, maximumDate, isGregorian } = this.data;
     let date = this.getDate(time);
     const currentMonthDays = isGregorian
       ? date.daysInMonth()
@@ -212,7 +212,7 @@ class utils {
 
         date = this.getDate(time);
         const current = isGregorian ? date.date(n + 1) : date.jDate(n + 1);
-  
+
         return {
           dayString: this.toPersianNumber(n + 1),
           day: n + 1,
@@ -268,7 +268,7 @@ class utils {
       ],
     };
 
-    return [{lastDate, shownAnimation, hiddenAnimation}, changeMonthAnimation];
+    return [{ lastDate, shownAnimation, hiddenAnimation }, changeMonthAnimation];
   };
 }
 

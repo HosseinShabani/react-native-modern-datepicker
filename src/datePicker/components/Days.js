@@ -4,37 +4,37 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useCalendar } from '../DatePicker';
 
 const Days = () => {
-  const {options, state, utils, onDateChange} = useCalendar();
+  const { options, state, utils, onDateChange } = useCalendar();
   const [mainState, setMainState] = state;
   const [itemSize, setItemSize] = useState(0);
   const style = styles(options);
   const days = useMemo(() => utils.getMonthDays(mainState.activeDate));
 
   const onSelectDay = date => {
-  
+
     const selectedMoment = utils.getDate(date);
-   
+
     if (!mainState.selectedStartDate || (mainState.selectedStartDate && mainState.selectedEndDate)) {
-    
+
       setMainState({ type: 'setRange', start: date, end: null });
     } else if (mainState.selectedStartDate && !mainState.selectedEndDate) {
       const startMoment = utils.getDate(mainState.selectedStartDate);
-      if ( selectedMoment.isBefore(startMoment)) {
-      
+      if (selectedMoment.isBefore(startMoment)) {
+
         setMainState({ type: 'setRange', start: date, end: mainState.selectedStartDate });
       } else {
-      
+
         setMainState({ type: 'setRange', start: mainState.selectedStartDate, end: date });
       }
     }
     onDateChange(utils.getFormated(utils.getDate(date), 'dateFormat'));
   };
 
-  const changeItemHeight = ({nativeEvent}) => {
-    const {width} = nativeEvent.layout;
+  const changeItemHeight = ({ nativeEvent }) => {
+    const { width } = nativeEvent.layout;
     !itemSize && setItemSize((width / 7).toFixed(2) * 1 - 0.5);
   };
- 
+
 
   return (
     <View style={[style.container, utils.flexDirection]} onLayout={changeItemHeight}>
@@ -50,51 +50,52 @@ const Days = () => {
             />
           );
         }
-        const dayMoment = moment(day.date, "jYYYY/jMM/jDD"); 
-const startMoment = mainState.selectedStartDate
-  ? moment(mainState.selectedStartDate, "jYYYY/jMM/jDD")
-  : null;
-const endMoment = mainState.selectedEndDate
-  ? moment(mainState.selectedEndDate, "jYYYY/jMM/jDD")
-  : null;
-  const isInRange =
-  startMoment &&
-  endMoment &&
-  dayMoment.isAfter(startMoment) &&
-  dayMoment.isBefore(endMoment);
+        const dayMoment = moment(day.date, "jYYYY/jMM/jDD");
+        const startMoment = mainState.selectedStartDate
+          ? moment(mainState.selectedStartDate, "jYYYY/jMM/jDD")
+          : null;
+        const endMoment = mainState.selectedEndDate
+          ? moment(mainState.selectedEndDate, "jYYYY/jMM/jDD")
+          : null;
+        const isInRange =
+          startMoment &&
+          endMoment &&
+          dayMoment.isAfter(startMoment) &&
+          dayMoment.isBefore(endMoment);
 
-const isSelectedStart = startMoment && dayMoment.isSame(startMoment, "day");
-const isSelectedEnd = endMoment && dayMoment.isSame(endMoment, "day");
-      
-        return(
-        
-        <View
-          key={n}
-          style={{
-            width: itemSize,
-            height: itemSize,
-          }}>
-          {day && (
-            <TouchableOpacity
-            style = {[
-              style.dayItem,
-              isInRange && style.dayItemInRange,
-              (isSelectedStart || isSelectedEnd) && style.dayItemSelected,
-            ]}
-              onPress={() => !day.disabled && onSelectDay(day.date)}
-              activeOpacity={0.8}>
-              <Text
+        const isSelectedStart = startMoment && dayMoment.isSame(startMoment, "day");
+        const isSelectedEnd = endMoment && dayMoment.isSame(endMoment, "day");
+
+        return (
+
+          <View
+            key={n}
+            style={{
+              width: itemSize,
+              height: itemSize,
+            }}>
+            {day && (
+              <TouchableOpacity
                 style={[
-                  style.dayText,
-                  mainState.selectedDate === day.date && style.dayTextSelected,
-                  day.disabled && style.dayTextDisabled,
-                ]}>
-                {day.dayString}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )})}
+                  style.dayItem,
+                  isInRange && style.dayItemInRange,
+                  (isSelectedStart || isSelectedEnd) && style.dayItemSelected,
+                ]}
+                onPress={() => !day.disabled && onSelectDay(day.date)}
+                activeOpacity={0.8}>
+                <Text
+                  style={[
+                    style.dayText,
+                    mainState.selectedDate === day.date && style.dayTextSelected,
+                    day.disabled && style.dayTextDisabled,
+                  ]}>
+                  {day.dayString}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )
+      })}
     </View>
   );
 };
