@@ -1,5 +1,5 @@
 {
- "name": "react-native-modern-datepicker-jalali-range",
+ "name": "react-native-modern-datepicker",
   "version": "1.0.0",
   "main": "src/index.js",
   "types": "index.d.ts",
@@ -7,7 +7,7 @@
     "type": "git",
     "url": "https://github.com/rezvanshiravi/react-native-modern-datepicker"
   },
-  "description": "A customizable calendar, time & month picker for React Native (including Persian Jalaali calendar & locale)",
+  "description": "A customizable calendar, time & month picker for React Native (including Persian Jalaali calendar & locale) with range selection",
  
   "scripts": {
     "playground": "cd playground && react-native start"
