@@ -1,6 +1,6 @@
-import moment from 'moment-jalaali';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import moment from 'moment-jalaali';
 import { useCalendar } from '../DatePicker';
 
 const Days = () => {
@@ -8,93 +8,68 @@ const Days = () => {
   const [mainState, setMainState] = state;
   const [itemSize, setItemSize] = useState(0);
   const style = styles(options);
-  const days = useMemo(() => utils.getMonthDays(mainState.activeDate));
 
-  const onSelectDay = date => {
+  // Get month days using utils
+  const days = useMemo(() => utils.getMonthDays(mainState.activeDate), [mainState.activeDate, utils]);
 
+  const handleSelectDay = (date) => {
     const selectedMoment = utils.getDate(date);
-
-    if (!mainState.selectedStartDate || (mainState.selectedStartDate && mainState.selectedEndDate)) {
-
-      setMainState({ type: 'setRange', start: date, end: null });
-    } else if (mainState.selectedStartDate && !mainState.selectedEndDate) {
-      const startMoment = utils.getDate(mainState.selectedStartDate);
-      if (selectedMoment.isBefore(startMoment)) {
-
-        setMainState({ type: 'setRange', start: date, end: mainState.selectedStartDate });
-      } else {
-
-        setMainState({ type: 'setRange', start: mainState.selectedStartDate, end: date });
-      }
-    }
-    onDateChange(utils.getFormated(utils.getDate(date), 'dateFormat'));
+    onDateChange(selectedMoment);
   };
 
-  const changeItemHeight = ({ nativeEvent }) => {
+  const handleLayout = ({ nativeEvent }) => {
     const { width } = nativeEvent.layout;
-    !itemSize && setItemSize((width / 7).toFixed(2) * 1 - 0.5);
+    if (!itemSize) {
+      setItemSize(width / 7 - 0.5);
+    }
   };
-
 
   return (
-    <View style={[style.container, utils.flexDirection]} onLayout={changeItemHeight}>
-      {days.map((day, n) => {
+    <View style={[style.container, utils.flexDirection]} onLayout={handleLayout}>
+      {days.map((day, index) => {
         if (!day) {
-          return (
-            <View
-              key={n}
-              style={{
-                width: itemSize,
-                height: itemSize,
-              }}
-            />
-          );
+          return <View key={index} style={{ width: itemSize, height: itemSize }} />;
         }
-        const dayMoment = moment(day.date, "jYYYY/jMM/jDD");
-        const startMoment = mainState.selectedStartDate
-          ? moment(mainState.selectedStartDate, "jYYYY/jMM/jDD")
-          : null;
-        const endMoment = mainState.selectedEndDate
-          ? moment(mainState.selectedEndDate, "jYYYY/jMM/jDD")
-          : null;
-        const isInRange =
-          startMoment &&
-          endMoment &&
-          dayMoment.isAfter(startMoment) &&
-          dayMoment.isBefore(endMoment);
 
-        const isSelectedStart = startMoment && dayMoment.isSame(startMoment, "day");
-        const isSelectedEnd = endMoment && dayMoment.isSame(endMoment, "day");
+        const today = moment().startOf('day');
+        const dayMoment = moment(day.date, 'jYYYY/jMM/jDD');
+        const { selectedStartDate, selectedEndDate } = mainState.selectedDate;
+
+        const isSelectedStart = selectedStartDate && dayMoment.isSame(selectedStartDate, 'day');
+        const isSelectedEnd = selectedEndDate && dayMoment.isSame(selectedEndDate, 'day');
+        const isInRange =
+          selectedStartDate &&
+          selectedEndDate &&
+          dayMoment.isAfter(selectedStartDate) &&
+          dayMoment.isBefore(selectedEndDate);
+        const isToday = dayMoment.isSame(today, 'day');
 
         return (
-
-          <View
-            key={n}
-            style={{
-              width: itemSize,
-              height: itemSize,
-            }}>
-            {day && (
-              <TouchableOpacity
+          <View key={index} style={{ width: itemSize, height: itemSize }}>
+            <TouchableOpacity
+              style={[
+                style.dayItem,
+                isInRange && style.dayItemInRange,
+                (isSelectedStart || isSelectedEnd) && style.dayItemSelected,
+                isSelectedStart && style.startDayItemSelected,
+                isSelectedEnd && style.endDayItemSelected,
+              ]}
+              onPress={() => !day.disabled && handleSelectDay(day.date)}
+              activeOpacity={0.8}
+            >
+              <Text
                 style={[
-                  style.dayItem,
-                  isInRange && style.dayItemInRange,
-                  (isSelectedStart || isSelectedEnd) && style.dayItemSelected,
+                  style.dayText,
+                  isToday && style.todayText,
+                  (isSelectedStart || isSelectedEnd) && style.dayTextSelected,
+                  day.disabled && style.dayTextDisabled,
                 ]}
-                onPress={() => !day.disabled && onSelectDay(day.date)}
-                activeOpacity={0.8}>
-                <Text
-                  style={[
-                    style.dayText,
-                    mainState.selectedDate === day.date && style.dayTextSelected,
-                    day.disabled && style.dayTextDisabled,
-                  ]}>
-                  {day.dayString}
-                </Text>
-              </TouchableOpacity>
-            )}
+              >
+                {day.dayString}
+              </Text>
+            </TouchableOpacity>
           </View>
-        )
+        );
       })}
     </View>
   );
@@ -111,10 +86,13 @@ const styles = theme =>
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      margin: 3,
+      margin: 1,
     },
     dayItemSelected: {
       backgroundColor: theme.mainColor,
+    },
+    dayItemInRange: {
+      backgroundColor: '#d0f0d0',
     },
     dayText: {
       fontFamily: theme.defaultFont,
@@ -128,12 +106,19 @@ const styles = theme =>
       fontFamily: theme.headerFont,
     },
     dayTextDisabled: {
-      opacity: 0.2,
+      opacity: 0.3,
     },
-    dayItemInRange: {
-      backgroundColor: '#d0f0d0',
+    startDayItemSelected: {
+      borderTopLeftRadius: 20,
+      borderBottomLeftRadius: 20,
+    },
+    endDayItemSelected: {
+      borderTopRightRadius: 20,
+      borderBottomRightRadius: 20,
+    },
+    todayText: {
+      color: theme.mainColor,
     },
   });
 
 export { Days };
-

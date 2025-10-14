@@ -1,17 +1,17 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
+  Animated,
+  Easing,
+  I18nManager,
+  Image,
   StyleSheet,
   Text,
-  Animated,
-  TouchableOpacity,
-  Easing,
-  Image,
   TextInput,
-  I18nManager,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
-import {useCalendar} from '../DatePicker';
+import { useCalendar } from '../DatePicker';
 
 const SelectMonth = () => {
   const {
@@ -115,7 +115,7 @@ const SelectMonth = () => {
           onPress={() => !nextDisable && onSelectYear(-1)}>
           <Image
             source={require('../../assets/arrow.png')}
-            style={[style.arrow, style.leftArrow, nextDisable && style.disableArrow]}
+            style={[style.arrow,  nextDisable && style.disableArrow]}
           />
         </TouchableOpacity>
         <TextInput
@@ -137,7 +137,7 @@ const SelectMonth = () => {
           onPress={() => !prevDisable && onSelectYear(+1)}>
           <Image
             source={require('../../assets/arrow.png')}
-            style={[style.arrow, prevDisable && style.disableArrow]}
+            style={[style.arrow, style.leftArrow,prevDisable && style.disableArrow]}
           />
         </TouchableOpacity>
       </View>
@@ -256,4 +256,5 @@ const styles = theme =>
     },
   });
 
-export {SelectMonth};
+export { SelectMonth };
+

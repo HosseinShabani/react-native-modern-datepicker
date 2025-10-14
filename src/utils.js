@@ -2,49 +2,33 @@ import moment from 'moment-jalaali';
 import { useRef, useState } from 'react';
 import { Animated, Easing, I18nManager } from 'react-native';
 
-const m = moment();
+// -----------------------------------------------------------------------------
+// Calendar Configs
+// -----------------------------------------------------------------------------
+
 const jalaaliConfigs = {
-  dayNames: ['یکشنبه', 'دوشنبه', 'سه شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'],
-  dayNamesShort: ['ی', 'د', 'س', 'چ', 'پ', 'ج', 'ش'],
+  dayNames: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'],
+  dayNamesShort: ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'],
   monthNames: [
-    'فروردین',
-    'اردیبهشت',
-    'خرداد',
-    'تیر',
-    'مرداد',
-    'شهریور',
-    'مهر',
-    'آبان',
-    'آذر',
-    'دی',
-    'بهمن',
-    'اسفند',
+    'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+    'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
   ],
   selectedFormat: 'jYYYY/jMM/jDD',
   dateFormat: 'jYYYY/jMM/jDD',
   monthYearFormat: 'jYYYY jMM',
-  timeFormat: 'HH:mm ',
+  timeFormat: 'HH:mm',
   hour: 'ساعت',
   minute: 'دقیقه',
   timeSelect: 'انتخاب',
   timeClose: 'بستن',
 };
+
 const gregorianConfigs = {
   dayNames: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
   dayNamesShort: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
   monthNames: [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
   ],
   selectedFormat: 'YYYY/MM/DD',
   dateFormat: 'YYYY/MM/DD',
@@ -56,6 +40,10 @@ const gregorianConfigs = {
   timeClose: 'Close',
 };
 
+// -----------------------------------------------------------------------------
+// Utilities Class
+// -----------------------------------------------------------------------------
+
 class utils {
   constructor({ minimumDate, maximumDate, isGregorian, mode, reverse, configs }) {
     this.data = {
@@ -64,68 +52,79 @@ class utils {
       isGregorian,
       reverse: reverse === 'unset' ? !isGregorian : reverse,
     };
-    this.config = isGregorian ? gregorianConfigs : jalaaliConfigs;
-    this.config = { ...this.config, ...configs };
+
+    this.config = {
+      ...(isGregorian ? gregorianConfigs : jalaaliConfigs),
+      ...configs,
+    };
+
+    // Adjust format for date-time modes
     if (mode === 'time' || mode === 'datepicker') {
-      this.config.selectedFormat = this.config.dateFormat + ' ' + this.config.timeFormat;
+      this.config.selectedFormat = `${this.config.dateFormat} ${this.config.timeFormat}`;
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Layout & Format Helpers
+  // ---------------------------------------------------------------------------
+
   get flexDirection() {
-    return { flexDirection: this.data.reverse ? (I18nManager.isRTL ? 'row' : 'row-reverse') : 'row' };
+    const { reverse } = this.data;
+    const rtl = I18nManager.isRTL;
+    return { flexDirection: reverse ? (rtl ? 'row' : 'row-reverse') : 'row' };
   }
 
-  getFormated = (date, formatName = 'selectedFormat') => date.format(this.config[formatName]);
-
-
+  getFormated = (date, formatName = 'selectedFormat') =>
+    date.format(this.config[formatName]);
 
   getTime = (time) => this.getDate(time).format(this.config.timeFormat);
 
-  getToday = () => this.getFormated(m, 'dateFormat');
+  getToday = () => this.getFormated(moment(), 'dateFormat');
 
   getMonthName = (month) => this.config.monthNames[month];
 
+  // ---------------------------------------------------------------------------
+  // Number Conversion
+  // ---------------------------------------------------------------------------
+
   toPersianNumber = (value) => {
     const { isGregorian } = this.data;
+    const strValue = String(value);
     return isGregorian
-      ? this.toEnglish(String(value))
-      : String(value).replace(/[0-9]/g, (w) =>
-        String.fromCharCode(w.charCodeAt(0) + '۰'.charCodeAt(0) - 48),
-      );
+      ? this.toEnglish(strValue)
+      : strValue.replace(/[0-9]/g, (d) =>
+          String.fromCharCode(d.charCodeAt(0) + '۰'.charCodeAt(0) - 48)
+        );
   };
 
   toEnglish = (value) => {
     const charCodeZero = '۰'.charCodeAt(0);
-    return value.replace(/[۰-۹]/g, (w) => w.charCodeAt(0) - charCodeZero);
+    return String(value).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - charCodeZero);
   };
+
+  // ---------------------------------------------------------------------------
+  // Date Handling
+  // ---------------------------------------------------------------------------
 
   getDate = (time) => {
     if (!time) return moment();
 
-    // Handle plain date string (YYYY-MM-DD) without time zone
-    if (typeof time === "string" && /^\d{4}-\d{2}-\d{2}$/.test(time)) {
-      return moment(time + "T00:00:00").local();
+    if (typeof time === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(time)) {
+      return moment(`${time}T00:00:00`).local();
     }
 
-    // Handle JS Date or Moment
     if (time instanceof Date) {
       return moment(time).local();
     }
 
-    // Default fallback
     return moment(time, this.config.selectedFormat).local();
   };
 
-  getFormatedDate = (date = new Date(), format = "jYYYY/jMM/jDD") => {
-    if (!date) return "";
+  getFormatedDate = (date = new Date(), format = 'jYYYY/jMM/jDD') => {
+    if (!date) return '';
 
-    // Fix for UTC shift (append T00:00:00 if needed)
-    if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return moment(date + "T00:00:00").local().format(format);
-    }
-
-    if (date instanceof Date) {
-      return moment(date).local().format(format);
+    if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return moment(`${date}T00:00:00`).local().format(format);
     }
 
     return moment(date).local().format(format);
@@ -139,101 +138,119 @@ class utils {
     return `${month} ${year}`;
   };
 
+  // ---------------------------------------------------------------------------
+  // Month and Year Checks
+  // ---------------------------------------------------------------------------
+
   checkMonthDisabled = (time) => {
     const { minimumDate, maximumDate, isGregorian } = this.data;
     const date = this.getDate(time);
     let disabled = false;
+
     if (minimumDate) {
       const lastDayInMonth = isGregorian ? date.date(29) : date.jDate(29);
       disabled = lastDayInMonth < this.getDate(minimumDate);
     }
+
     if (maximumDate && !disabled) {
       const firstDayInMonth = isGregorian ? date.date(1) : date.jDate(1);
       disabled = firstDayInMonth > this.getDate(maximumDate);
     }
+
     return disabled;
   };
 
   checkArrowMonthDisabled = (time, next) => {
     const { isGregorian } = this.data;
     const date = this.getDate(time);
+    const offset = next ? -1 : 1;
     return this.checkMonthDisabled(
-      this.getFormated(date.add(next ? -1 : 1, isGregorian ? 'month' : 'jMonth')),
+      this.getFormated(date.add(offset, isGregorian ? 'month' : 'jMonth'))
     );
   };
 
   checkYearDisabled = (year, next) => {
     const { minimumDate, maximumDate, isGregorian } = this.data;
-    const y = isGregorian
-      ? this.getDate(next ? maximumDate : minimumDate).year()
-      : this.getDate(next ? maximumDate : minimumDate).jYear();
-    return next ? year >= y : year <= y;
+    const refDate = this.getDate(next ? maximumDate : minimumDate);
+    const limitYear = isGregorian ? refDate.year() : refDate.jYear();
+    return next ? year >= limitYear : year <= limitYear;
   };
 
   checkSelectMonthDisabled = (time, month) => {
     const { isGregorian } = this.data;
     const date = this.getDate(time);
-    const dateWithNewMonth = isGregorian ? date.month(month) : date.jMonth(month);
-    return this.checkMonthDisabled(this.getFormated(dateWithNewMonth));
+    const updatedDate = isGregorian ? date.month(month) : date.jMonth(month);
+    return this.checkMonthDisabled(this.getFormated(updatedDate));
   };
 
   validYear = (time, year) => {
     const { minimumDate, maximumDate, isGregorian } = this.data;
-    const date = isGregorian ? this.getDate(time).year(year) : this.getDate(time).jYear(year);
+    let date = this.getDate(time);
+    date = isGregorian ? date.year(year) : date.jYear(year);
+
     let validDate = this.getFormated(date);
+
     if (minimumDate && date < this.getDate(minimumDate)) {
       validDate = minimumDate;
     }
     if (maximumDate && date > this.getDate(maximumDate)) {
       validDate = maximumDate;
     }
+
     return validDate;
   };
+
+  // ---------------------------------------------------------------------------
+  // Month Days Generator
+  // ---------------------------------------------------------------------------
 
   getMonthDays = (time) => {
     const { minimumDate, maximumDate, isGregorian } = this.data;
     let date = this.getDate(time);
-    const currentMonthDays = isGregorian
+
+    const totalDays = isGregorian
       ? date.daysInMonth()
       : moment.jDaysInMonth(date.jYear(), date.jMonth());
+
     const firstDay = isGregorian ? date.date(1) : date.jDate(1);
-    const dayOfMonth = (firstDay.day() + Number(!isGregorian)) % 7;
+    const leadingEmpty = (firstDay.day() + Number(!isGregorian)) % 7;
+
     return [
-      ...new Array(dayOfMonth),
-      ...[...new Array(currentMonthDays)].map((i, n) => {
-        const thisDay = isGregorian ? date.date(n + 1) : date.jDate(n + 1);
+      ...Array(leadingEmpty),
+      ...Array.from({ length: totalDays }, (_, i) => {
+        const current = isGregorian ? date.date(i + 1) : date.jDate(i + 1);
         let disabled = false;
-        if (minimumDate) {
-          disabled = thisDay < this.getDate(minimumDate);
-        }
-        if (maximumDate && !disabled) {
-          disabled = thisDay > this.getDate(maximumDate);
-        }
+
+        if (minimumDate) disabled = current < this.getDate(minimumDate);
+        if (maximumDate && !disabled) disabled = current > this.getDate(maximumDate);
 
         date = this.getDate(time);
-        const current = isGregorian ? date.date(n + 1) : date.jDate(n + 1);
 
         return {
-          dayString: this.toPersianNumber(n + 1),
-          day: n + 1,
-          date: this.getFormated(current), // formatted string
-          momentObj: current,      // real moment object
+          day: i + 1,
+          dayString: this.toPersianNumber(i + 1),
+          date: this.getFormated(current),
+          momentObj: current,
           disabled,
         };
       }),
     ];
   };
 
+  // ---------------------------------------------------------------------------
+  // Month Animation Hook
+  // ---------------------------------------------------------------------------
+
   useMonthAnimation = (activeDate, distance, onEnd = () => null) => {
     const [lastDate, setLastDate] = useState(activeDate);
-    const [changeWay, setChangeWay] = useState(null);
-    const monthYearAnimation = useRef(new Animated.Value(0)).current;
+    const [direction, setDirection] = useState(null);
+    const anim = useRef(new Animated.Value(0)).current;
 
-    const changeMonthAnimation = (type) => {
-      setChangeWay(type);
+    const triggerAnimation = (type) => {
+      setDirection(type);
       setLastDate(activeDate);
-      monthYearAnimation.setValue(1);
-      Animated.timing(monthYearAnimation, {
+      anim.setValue(1);
+      Animated.timing(anim, {
         toValue: 0,
         duration: 300,
         useNativeDriver: true,
@@ -242,35 +259,31 @@ class utils {
     };
 
     const shownAnimation = {
-      opacity: monthYearAnimation.interpolate({
-        inputRange: [0, 1],
-        outputRange: [1, 1],
-      }),
+      opacity: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 1] }),
       transform: [
         {
-          translateX: monthYearAnimation.interpolate({
+          translateX: anim.interpolate({
             inputRange: [0, 1],
-            outputRange: [0, changeWay === 'NEXT' ? -distance : distance],
+            outputRange: [0, direction === 'NEXT' ? -distance : distance],
           }),
         },
       ],
     };
 
     const hiddenAnimation = {
-      opacity: monthYearAnimation,
+      opacity: anim,
       transform: [
         {
-          translateX: monthYearAnimation.interpolate({
+          translateX: anim.interpolate({
             inputRange: [0, 1],
-            outputRange: [changeWay === 'NEXT' ? distance : -distance, 0],
+            outputRange: [direction === 'NEXT' ? distance : -distance, 0],
           }),
         },
       ],
     };
 
-    return [{ lastDate, shownAnimation, hiddenAnimation }, changeMonthAnimation];
+    return [{ lastDate, shownAnimation, hiddenAnimation }, triggerAnimation];
   };
 }
 
 export { utils };
-

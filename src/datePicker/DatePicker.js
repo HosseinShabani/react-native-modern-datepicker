@@ -1,11 +1,17 @@
-import React, {createContext, useReducer, useContext, useState} from 'react';
-import {View, StyleSheet} from 'react-native';
+import React, {
+  createContext,
+  useReducer,
+  useContext,
+  useState,
+  Fragment,
+} from 'react';
+import { View, StyleSheet } from 'react-native';
 import PropTypes from 'prop-types';
+import { Calendar, SelectMonth, SelectTime } from './components';
+import { utils } from '../utils';
 
-import {Calendar, SelectMonth, SelectTime} from './components';
-import {utils} from '../utils';
-
-const options = {
+/* ----------------------------- Default Options ---------------------------- */
+const defaultOptions = {
   backgroundColor: '#fff',
   textHeaderColor: '#212c35',
   textDefaultColor: '#2d4150',
@@ -21,88 +27,117 @@ const options = {
   daysAnimationDistance: 200,
 };
 
+/* --------------------------------- Reducer -------------------------------- */
 const reducer = (state, action) => {
   switch (action.type) {
     case 'set':
-      return {...state, ...action};
-      case 'setRange':
-        return {
-          ...state,
-          selectedStartDate: action.start,
-          selectedEndDate: action.end,
-        };
+      return { ...state, ...action };
+
+    case 'setRange':
+      return {
+        ...state,
+        selectedStartDate: action.start,
+        selectedEndDate: action.end,
+      };
+
     case 'toggleMonth':
-      return {...state, monthOpen: !state.monthOpen};
+      return { ...state, monthOpen: !state.monthOpen };
+
     case 'toggleTime':
-      return {...state, timeOpen: !state.timeOpen};
+      return { ...state, timeOpen: !state.timeOpen };
+
     default:
-      throw new Error('Unexpected action');
+      throw new Error(`Unexpected action type: ${action.type}`);
   }
 };
 
-const CalendarContext = createContext();
+/* ------------------------------ CalendarContext ---------------------------- */
+const CalendarContext = createContext(null);
 
-const useCalendar = () => {
-  const contextValue = useContext(CalendarContext);
-  return contextValue;
-};
+export const useCalendar = () => useContext(CalendarContext);
 
-const DatePicker = props => {
+/* -------------------------------- DatePicker ------------------------------ */
+const DatePicker = (props) => {
+  const {
+    reverse,
+    isGregorian,
+    options,
+    current,
+    selected,
+    mode,
+    style,
+    ...rest
+  } = props;
+
   const calendarUtils = new utils(props);
+
+  const [state, dispatch] = useReducer(reducer, {
+    activeDate: current || calendarUtils.getToday(),
+    selectedDate: selected || { selectedStartDate: null, selectedEndDate: null },
+    monthOpen: mode === 'monthYear',
+    timeOpen: mode === 'time',
+  });
+
+  const [minHeight, setMinHeight] = useState(300);
+
+  const mergedOptions = { ...defaultOptions, ...options };
+  const computedReverse =
+    reverse === 'unset' ? !isGregorian : reverse ?? false;
+
   const contextValue = {
     ...props,
-    reverse: props.reverse === 'unset' ? !props.isGregorian : props.reverse,
-    options: {...options, ...props.options},
+    reverse: computedReverse,
+    options: mergedOptions,
     utils: calendarUtils,
-    state: useReducer(reducer, {
-      activeDate: props.current || calendarUtils.getToday(),
-      selectedDate: props.selected||'',
-      selectedStartDate: null,
-      selectedEndDate: null,
-      monthOpen: props.mode === 'monthYear',
-      timeOpen: props.mode === 'time',
-    }),
+    state: [state, dispatch],
   };
-  const [minHeight, setMinHeight] = useState(300);
-  const style = styles(contextValue.options);
+
+  const themeStyles = styles(mergedOptions);
 
   const renderBody = () => {
-    switch (contextValue.mode) {
+    switch (mode) {
+      case 'calendar':
+        return (
+          <>
+            <Calendar />
+            <SelectMonth />
+          </>
+        );
+
+      case 'monthYear':
+        return <SelectMonth />;
+
+      case 'time':
+        return <SelectTime />;
+
       default:
       case 'datepicker':
         return (
-          <React.Fragment>
+          <>
             <Calendar />
             <SelectMonth />
             <SelectTime />
-          </React.Fragment>
+          </>
         );
-      case 'calendar':
-        return (
-          <React.Fragment>
-            <Calendar />
-            <SelectMonth />
-          </React.Fragment>
-        );
-      case 'monthYear':
-        return <SelectMonth />;
-      case 'time':
-        return <SelectTime />;
     }
   };
 
   return (
     <CalendarContext.Provider value={contextValue}>
       <View
-        style={[style.container, {minHeight}, props.style]}
-        onLayout={({nativeEvent}) => setMinHeight(nativeEvent.layout.width * 0.9 + 55)}>
+        style={[themeStyles.container, { minHeight }, style]}
+        onLayout={({ nativeEvent }) =>
+          setMinHeight(nativeEvent.layout.width * 0.9 + 55)
+        }
+      >
         {renderBody()}
       </View>
     </CalendarContext.Provider>
   );
 };
 
-const styles = theme =>
+/* ---------------------------------- Styles --------------------------------- */
+const styles = (theme) =>
   StyleSheet.create({
     container: {
       backgroundColor: theme.backgroundColor,
@@ -112,6 +147,7 @@ const styles = theme =>
     },
   });
 
+/* ------------------------------ PropTypes ---------------------------------- */
 const optionsShape = {
   backgroundColor: PropTypes.string,
   textHeaderColor: PropTypes.string,
@@ -127,9 +163,11 @@ const optionsShape = {
   headerAnimationDistance: PropTypes.number,
   daysAnimationDistance: PropTypes.number,
 };
+
 const modeArray = ['datepicker', 'calendar', 'monthYear', 'time'];
 const minuteIntervalArray = [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60];
 
+/* ------------------------------ Default Props ------------------------------ */
 DatePicker.defaultProps = {
   onSelectedChange: () => null,
   onMonthYearChange: () => null,
@@ -151,13 +189,14 @@ DatePicker.defaultProps = {
   style: {},
 };
 
+/* ------------------------------ PropTypes ---------------------------------- */
 DatePicker.propTypes = {
   onSelectedChange: PropTypes.func,
   onMonthYearChange: PropTypes.func,
   onTimeChange: PropTypes.func,
   onDateChange: PropTypes.func,
   current: PropTypes.string,
-  selected: PropTypes.string,
+  selected: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
   minimumDate: PropTypes.string,
   maximumDate: PropTypes.string,
   selectorStartingYear: PropTypes.number,
@@ -172,4 +211,4 @@ DatePicker.propTypes = {
   style: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
 };
 
-export {DatePicker, CalendarContext, useCalendar};
+export { DatePicker, CalendarContext };
