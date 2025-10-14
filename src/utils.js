@@ -1,11 +1,11 @@
-import {useRef, useState} from 'react';
-import {Animated, Easing, I18nManager} from 'react-native';
 import moment from 'moment-jalaali';
+import { useRef, useState } from 'react';
+import { Animated, Easing, I18nManager } from 'react-native';
 
 const m = moment();
 const jalaaliConfigs = {
-  dayNames: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'],
-  dayNamesShort: ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'],
+  dayNames: [ 'یکشنبه', 'دوشنبه', 'سه شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه','شنبه'],
+  dayNamesShort: [ 'ی', 'د', 'س', 'چ', 'پ', 'ج','ش'],
   monthNames: [
     'فروردین',
     'اردیبهشت',
@@ -77,7 +77,7 @@ class utils {
 
   getFormated = (date, formatName = 'selectedFormat') => date.format(this.config[formatName]);
 
-  getFormatedDate = (date = new Date(), format = 'YYYY/MM/DD') => moment(date).format(format);
+  
 
   getTime = (time) => this.getDate(time).format(this.config.timeFormat);
 
@@ -99,7 +99,37 @@ class utils {
     return value.replace(/[۰-۹]/g, (w) => w.charCodeAt(0) - charCodeZero);
   };
 
-  getDate = (time) => moment(time, this.config.selectedFormat);
+  getDate = (time) => {
+    if (!time) return moment();
+  
+    // Handle plain date string (YYYY-MM-DD) without time zone
+    if (typeof time === "string" && /^\d{4}-\d{2}-\d{2}$/.test(time)) {
+      return moment(time + "T00:00:00").local();
+    }
+  
+    // Handle JS Date or Moment
+    if (time instanceof Date) {
+      return moment(time).local();
+    }
+  
+    // Default fallback
+    return moment(time, this.config.selectedFormat).local();
+  };
+  
+  getFormatedDate = (date = new Date(), format = "jYYYY/jMM/jDD") => {
+    if (!date) return "";
+  
+    // Fix for UTC shift (append T00:00:00 if needed)
+    if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return moment(date + "T00:00:00").local().format(format);
+    }
+  
+    if (date instanceof Date) {
+      return moment(date).local().format(format);
+    }
+  
+    return moment(date).local().format(format);
+  };
 
   getMonthYearText = (time) => {
     const {isGregorian} = this.data;
@@ -182,11 +212,12 @@ class utils {
 
         date = this.getDate(time);
         const current = isGregorian ? date.date(n + 1) : date.jDate(n + 1);
+  
         return {
           dayString: this.toPersianNumber(n + 1),
           day: n + 1,
           date: this.getFormated(current), // formatted string
-          momentObj: current.clone(),      // real moment object
+          momentObj: current,      // real moment object
           disabled,
         };
       }),
@@ -241,4 +272,5 @@ class utils {
   };
 }
 
-export {utils};
+export { utils };
+

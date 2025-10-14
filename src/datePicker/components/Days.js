@@ -1,7 +1,7 @@
-import React, {useState, useMemo} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
-
-import {useCalendar} from '../DatePicker';
+import moment from 'moment-jalaali';
+import React, { useMemo, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCalendar } from '../DatePicker';
 
 const Days = () => {
   const {options, state, utils, onDateChange} = useCalendar();
@@ -11,13 +11,19 @@ const Days = () => {
   const days = useMemo(() => utils.getMonthDays(mainState.activeDate));
 
   const onSelectDay = date => {
+   console.log(date)
     const selectedMoment = utils.getDate(date);
+    console.log(selectedMoment)
     if (!mainState.selectedStartDate || (mainState.selectedStartDate && mainState.selectedEndDate)) {
+      console.log('start',date);
       setMainState({ type: 'setRange', start: date, end: null });
     } else if (mainState.selectedStartDate && !mainState.selectedEndDate) {
-      if (selectedMoment.isBefore(startMoment)) {
+      const startMoment = utils.getDate(mainState.selectedStartDate);
+      if ( selectedMoment.isBefore(startMoment)) {
+        console.log('start1',date);
         setMainState({ type: 'setRange', start: date, end: mainState.selectedStartDate });
       } else {
+        console.log('end',date);
         setMainState({ type: 'setRange', start: mainState.selectedStartDate, end: date });
       }
     }
@@ -33,14 +39,35 @@ const Days = () => {
   return (
     <View style={[style.container, utils.flexDirection]} onLayout={changeItemHeight}>
       {days.map((day, n) => {
-        const isInRange =
-        mainState.selectedStartDate &&
-        mainState.selectedEndDate &&
-        day.momentObj.isSameOrAfter(utils.getDate(mainState.selectedStartDate)) &&
-        day.momentObj.isSameOrBefore(utils.getDate(mainState.selectedEndDate));
-      
-      const isSelectedStart = utils.getDate(mainState.selectedStartDate).isSame(day.momentObj, 'day');
-      const isSelectedEnd = utils.getDate(mainState.selectedEndDate).isSame(day.momentObj, 'day');
+        if (!day) {
+          return (
+            <View
+              key={n}
+              style={{
+                width: itemSize,
+                height: itemSize,
+              }}
+            />
+          );
+        }
+        const dayMoment = moment(day.date, "jYYYY/jMM/jDD"); 
+const startMoment = mainState.selectedStartDate
+  ? moment(mainState.selectedStartDate, "jYYYY/jMM/jDD")
+  : null;
+const endMoment = mainState.selectedEndDate
+  ? moment(mainState.selectedEndDate, "jYYYY/jMM/jDD")
+  : null;
+  const isInRange =
+  startMoment &&
+  endMoment &&
+  dayMoment.isAfter(startMoment) &&
+  dayMoment.isBefore(endMoment);
+
+const isSelectedStart = startMoment && dayMoment.isSame(startMoment, "day");
+const isSelectedEnd = endMoment && dayMoment.isSame(endMoment, "day");
+      console.log("day:", day, "momentObj:", day.momentObj.format("jYYYY/jMM/jDD"));
+      console.log("selectedStart:", mainState.selectedStartDate);
+      console.log("parsed:", utils.getDate(mainState.selectedStartDate).format("jYYYY/jMM/jDD"));
         return(
         
         <View
@@ -109,4 +136,5 @@ const styles = theme =>
     },
   });
 
-export {Days};
+export { Days };
+
