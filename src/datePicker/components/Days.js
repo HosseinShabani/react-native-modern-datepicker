@@ -1,6 +1,6 @@
+import moment from 'moment-jalaali';
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import moment from 'moment-jalaali';
 import { useCalendar } from '../DatePicker';
 
 const Days = () => {
@@ -33,17 +33,23 @@ const Days = () => {
 
         const today = moment().startOf('day');
         const dayMoment = moment(day.date, 'jYYYY/jMM/jDD');
-        const { selectedStartDate, selectedEndDate } = mainState.selectedDate;
+       // Convert selected dates (if they exist)
+       const { selectedStartDate, selectedEndDate } = mainState.selectedDate;
 
-        const isSelectedStart = selectedStartDate && dayMoment.isSame(selectedStartDate, 'day');
-        const isSelectedEnd = selectedEndDate && dayMoment.isSame(selectedEndDate, 'day');
-        const isInRange =
-          selectedStartDate &&
-          selectedEndDate &&
-          dayMoment.isAfter(selectedStartDate) &&
-          dayMoment.isBefore(selectedEndDate);
+       // Parse the ISO strings (Gregorian)
+       const startMoment = selectedStartDate ?moment(selectedStartDate)  : null;
+       const endMoment = selectedEndDate ? moment(selectedEndDate) : null;
+       
+       const isSelectedStart = startMoment && dayMoment.isSame(startMoment, "day");
+       const isSelectedEnd = endMoment && dayMoment.isSame(endMoment, "day");
+       
+       const isInRange =
+         startMoment &&
+         endMoment &&
+         dayMoment.isAfter(startMoment, "day") &&
+         dayMoment.isBefore(endMoment, "day");
         const isToday = dayMoment.isSame(today, 'day');
-
+     //   console.log(dayMoment.format(),startMoment.format(),endMoment.format(),isInRange, dayMoment.isAfter(startMoment, "day") , dayMoment.isBefore(endMoment, "day"))
         return (
           <View key={index} style={{ width: itemSize, height: itemSize }}>
             <TouchableOpacity
@@ -122,3 +128,4 @@ const styles = theme =>
   });
 
 export { Days };
+
