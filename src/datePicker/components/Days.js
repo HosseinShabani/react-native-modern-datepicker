@@ -1,60 +1,82 @@
-import React, {useState, useMemo} from 'react';
-import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
-
-import {useCalendar} from '../DatePicker';
+import moment from 'moment-jalaali';
+import React, { useMemo, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useCalendar } from '../DatePicker';
 
 const Days = () => {
-  const {options, state, utils, onDateChange} = useCalendar();
+  const { options, state, utils, onDateChange } = useCalendar();
   const [mainState, setMainState] = state;
   const [itemSize, setItemSize] = useState(0);
   const style = styles(options);
-  const days = useMemo(() => utils.getMonthDays(mainState.activeDate));
 
-  const onSelectDay = date => {
-    setMainState({
-      type: 'set',
-      selectedDate: date,
-    });
-    onDateChange(utils.getFormated(utils.getDate(date), 'dateFormat'));
+  // Get month days using utils
+  const days = useMemo(() => utils.getMonthDays(mainState.activeDate), [mainState.activeDate, utils]);
+
+  const handleSelectDay = (date) => {
+    const selectedMoment = utils.getDate(date);
+    onDateChange(selectedMoment);
   };
 
-  const changeItemHeight = ({nativeEvent}) => {
-    const {width} = nativeEvent.layout;
-    !itemSize && setItemSize((width / 7).toFixed(2) * 1 - 0.5);
+  const handleLayout = ({ nativeEvent }) => {
+    const { width } = nativeEvent.layout;
+    if (!itemSize) {
+      setItemSize(width / 7 - 0.5);
+    }
   };
 
   return (
-    <View style={[style.container, utils.flexDirection]} onLayout={changeItemHeight}>
-      {days.map((day, n) => (
-        <View
-          key={n}
-          style={{
-            width: itemSize,
-            height: itemSize,
-          }}>
-          {day && (
+    <View style={[style.container, utils.flexDirection]} onLayout={handleLayout}>
+      {days.map((day, index) => {
+        if (!day) {
+          return <View key={index} style={{ width: itemSize, height: itemSize }} />;
+        }
+
+        const today = moment().startOf('day');
+        const dayMoment = moment(day.date, 'jYYYY/jMM/jDD');
+       // Convert selected dates (if they exist)
+       const { selectedStartDate, selectedEndDate } = mainState.selectedDate;
+
+       // Parse the ISO strings (Gregorian)
+       const startMoment = selectedStartDate ?moment(selectedStartDate)  : null;
+       const endMoment = selectedEndDate ? moment(selectedEndDate) : null;
+       
+       const isSelectedStart = startMoment && dayMoment.isSame(startMoment, "day");
+       const isSelectedEnd = endMoment && dayMoment.isSame(endMoment, "day");
+       
+       const isInRange =
+         startMoment &&
+         endMoment &&
+         dayMoment.isAfter(startMoment, "day") &&
+         dayMoment.isBefore(endMoment, "day");
+        const isToday = dayMoment.isSame(today, 'day');
+     //   console.log(dayMoment.format(),startMoment.format(),endMoment.format(),isInRange, dayMoment.isAfter(startMoment, "day") , dayMoment.isBefore(endMoment, "day"))
+        return (
+          <View key={index} style={{ width: itemSize, height: itemSize }}>
             <TouchableOpacity
               style={[
                 style.dayItem,
-                {
-                  borderRadius: itemSize / 2,
-                },
-                mainState.selectedDate === day.date && style.dayItemSelected,
+                isInRange && style.dayItemInRange,
+                (isSelectedStart || isSelectedEnd) && style.dayItemSelected,
+                isSelectedStart && style.startDayItemSelected,
+                isSelectedEnd && style.endDayItemSelected,
               ]}
-              onPress={() => !day.disabled && onSelectDay(day.date)}
-              activeOpacity={0.8}>
+              onPress={() => !day.disabled && handleSelectDay(day.date)}
+              activeOpacity={0.8}
+            >
               <Text
                 style={[
                   style.dayText,
-                  mainState.selectedDate === day.date && style.dayTextSelected,
+                  isToday && style.todayText,
+                  (isSelectedStart || isSelectedEnd) && style.dayTextSelected,
                   day.disabled && style.dayTextDisabled,
-                ]}>
+                ]}
+              >
                 {day.dayString}
               </Text>
             </TouchableOpacity>
-          )}
-        </View>
-      ))}
+          </View>
+        );
+      })}
     </View>
   );
 };
@@ -70,10 +92,13 @@ const styles = theme =>
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      margin: 3,
+      margin: 1,
     },
     dayItemSelected: {
       backgroundColor: theme.mainColor,
+    },
+    dayItemInRange: {
+      backgroundColor: '#d0f0d0',
     },
     dayText: {
       fontFamily: theme.defaultFont,
@@ -87,8 +112,20 @@ const styles = theme =>
       fontFamily: theme.headerFont,
     },
     dayTextDisabled: {
-      opacity: 0.2,
+      opacity: 0.3,
+    },
+    startDayItemSelected: {
+      borderTopLeftRadius: 20,
+      borderBottomLeftRadius: 20,
+    },
+    endDayItemSelected: {
+      borderTopRightRadius: 20,
+      borderBottomRightRadius: 20,
+    },
+    todayText: {
+      color: theme.mainColor,
     },
   });
 
-export {Days};
+export { Days };
+

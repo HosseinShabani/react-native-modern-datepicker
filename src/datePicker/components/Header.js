@@ -1,8 +1,8 @@
-import React, {useState} from 'react';
 import PropTypes from 'prop-types';
-import {View, TouchableOpacity, Text, Image, StyleSheet, Animated, I18nManager} from 'react-native';
+import React, { useState } from 'react';
+import { Animated, I18nManager, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import {useCalendar} from '../DatePicker';
+import { useCalendar } from '../DatePicker';
 
 const Header = ({changeMonth}) => {
   const {
@@ -53,7 +53,7 @@ const Header = ({changeMonth}) => {
         style={style.arrowWrapper}>
         <Image
           source={require('../../assets/arrow.png')}
-          style={[style.arrow, nextDisable && style.disableArrow]}
+          style={[style.arrow,  style.leftArrow,nextDisable && style.disableArrow]}
         />
       </TouchableOpacity>
       <View style={style.monthYearContainer}>
@@ -120,7 +120,7 @@ const Header = ({changeMonth}) => {
         style={style.arrowWrapper}>
         <Image
           source={require('../../assets/arrow.png')}
-          style={[style.arrow, style.leftArrow, prevDisable && style.disableArrow]}
+          style={[style.arrow, prevDisable && style.disableArrow]}
         />
       </TouchableOpacity>
     </View>
@@ -210,4 +210,5 @@ Header.propTypes = {
   changeMonth: PropTypes.func,
 };
 
-export {Header};
+export { Header };
+
