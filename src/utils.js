@@ -114,11 +114,11 @@ class utils {
     const date = this.getDate(time);
     let disabled = false;
     if (minimumDate) {
-      const lastDayInMonth = isGregorian ? date.date(29) : date.jDate(29);
+      const lastDayInMonth = isGregorian ? date.endOf('month') : date.endOf('jMonth');
       disabled = lastDayInMonth < this.getDate(minimumDate);
     }
     if (maximumDate && !disabled) {
-      const firstDayInMonth = isGregorian ? date.date(1) : date.jDate(1);
+      const firstDayInMonth = isGregorian ? date.startOf('month') : date.startOf('jMonth');
       disabled = firstDayInMonth > this.getDate(maximumDate);
     }
     return disabled;
